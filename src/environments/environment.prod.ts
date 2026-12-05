@@ -8,6 +8,7 @@ export const environment = {
     text: 'Positive Konnections is a free, private space for support and reflection. Thought you might find it helpful.',
   },
   production: true,
+  environment: 'prod',
   fcmVapidKey: 'BECrzYb8qf8KI7CwOXahIdLZ8JyDvm_FSJjczIPziroT_VG0K8DYlPz61J4r8OfHF6iauLybi5n7_EK67Igt5qg',
   firebaseConfig: {
     apiKey: 'AIzaSyAyQhv2xlj15JF7_o7DbBLRSB4XTXQL1FQ',
@@ -18,6 +19,10 @@ export const environment = {
     messagingSenderId: '803337097020',
     appId: '1:803337097020:web:ba78819354d9754930d839',
     measurementId: 'G-RLJPEC09H2',
+    // WARNING: serverKey (FCM server key) should NOT be in client code.
+    // This is kept for backward compatibility but should be moved to
+    // backend environment variables or secrets manager. It's already
+    // exposed in the current production build.
     serverKey:
       'AAAAuwqfTzw:APA91bGu-BT7iIo5hGk9_H-mPBp52aA1_zxzqu_ZPIwXUfDyQ7sk6FHMIMiKhSBCqyq2NFKsqnA00pZNIzSJpMqq50m9ZnB9Jf6mtw5V6OUBsHwyhykGh83DEGNiH9_A3ka2fh1XRhkc',
   },

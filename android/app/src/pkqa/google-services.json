@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "100000000002",
+    "project_id": "positive-konnections-qa",
+    "storage_bucket": "positive-konnections-qa.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:100000000002:android:bbbbbbbbbbbbbbbb",
+        "android_client_info": {
+          "package_name": "com.positivekonnections.app.qa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "PLACEHOLDER_API_KEY_PKQA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -7,6 +7,7 @@ import { UserNotificationsService } from 'src/app/services/user-notifications.se
   selector: 'app-notifications',
   templateUrl: './notifications.page.html',
   styleUrls: ['./notifications.page.scss'],
+  standalone: false,
 })
 export class NotificationsPage implements OnInit, OnDestroy {
   notifications: any[] = [];

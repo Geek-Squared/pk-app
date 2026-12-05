@@ -1,0 +1,135 @@
+name: Build Android APKs
+
+on:
+  push:
+    branches: [ main, develop, 'cursor/**' ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+  release:
+    types: [ created ]
+
+jobs:
+  build-android:
+    name: Build Android (${{ matrix.env }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env: prod
+            flavor: prod
+            gradle_flavor: Prod
+            angular_configuration: production
+          - env: pktest
+            flavor: pktest
+            gradle_flavor: Pktest
+            angular_configuration: test
+          - env: pkqa
+            flavor: pkqa
+            gradle_flavor: Pkqa
+            angular_configuration: qa
+
+    env:
+      # Step `if` cannot read secrets. Copy them into env first.
+      SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+      GOOGLE_SERVICES_PROD: ${{ secrets.GOOGLE_SERVICES_PROD }}
+      GOOGLE_SERVICES_PKTEST: ${{ secrets.GOOGLE_SERVICES_PKTEST }}
+      GOOGLE_SERVICES_PKQA: ${{ secrets.GOOGLE_SERVICES_PKQA }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install google-services.json from secrets
+        run: |
+          case "${{ matrix.env }}" in
+            prod) B64="$GOOGLE_SERVICES_PROD" ;;
+            pktest) B64="$GOOGLE_SERVICES_PKTEST" ;;
+            pkqa) B64="$GOOGLE_SERVICES_PKQA" ;;
+          esac
+          if [ -n "$B64" ]; then
+            echo "Using google-services.json from secrets for ${{ matrix.env }}"
+            printf '%s' "$B64" | base64 -d > "android/app/src/${{ matrix.flavor }}/google-services.json"
+          else
+            echo "No GOOGLE_SERVICES secret for ${{ matrix.env }}; using the file in the repo"
+          fi
+
+      - name: Build Angular app
+        run: npm run build -- --configuration=${{ matrix.angular_configuration }}
+
+      - name: Sync Capacitor
+        env:
+          PK_ENV: ${{ matrix.env }}
+        run: npx cap sync android
+
+      - name: Install release keystore from secrets
+        if: matrix.env == 'prod' && env.SIGNING_KEYSTORE != ''
+        run: |
+          printf '%s' "$SIGNING_KEYSTORE" | base64 -d > android/app/apk-signing.jks
+          cat >> android/gradle.properties << EOF
+          RELEASE_STORE_FILE=apk-signing.jks
+          RELEASE_STORE_PASSWORD=${SIGNING_STORE_PASSWORD}
+          RELEASE_KEY_ALIAS=${SIGNING_KEY_ALIAS}
+          RELEASE_KEY_PASSWORD=${SIGNING_KEY_PASSWORD}
+          EOF
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assemble${{ matrix.gradle_flavor }}Debug
+
+      - name: Build release APK and AAB
+        if: matrix.env == 'prod' && env.SIGNING_KEYSTORE != ''
+        working-directory: android
+        run: ./gradlew assembleProdRelease bundleProdRelease
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifacts
+          find android/app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) -print -exec cp {} artifacts/ \;
+          ls -lh artifacts
+
+      - name: Upload APK and AAB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.env }}
+          path: artifacts/*
+          retention-days: 30
+          if-no-files-found: error
+
+  create-release:
+    name: Attach builds to GitHub Release
+    runs-on: ubuntu-latest
+    needs: build-android
+    if: github.event_name == 'release'
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

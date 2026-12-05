@@ -16,18 +16,52 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    flavorDimensions += "environment"
+    productFlavors {
+        prod {
+            dimension = "environment"
+            applicationId = "com.positivekonnections.app"
+            resValue "string", "app_name", "Positive Konnections"
+            resValue "string", "package_name", "com.positivekonnections.app"
+        }
+        pkqa {
+            dimension = "environment"
+            // Full id (not a suffix) so `cap sync` rewriting defaultConfig.applicationId
+            // cannot turn this into com.positivekonnections.app.test.qa.
+            applicationId = "com.positivekonnections.app.qa"
+            resValue "string", "app_name", "PKqa"
+            resValue "string", "package_name", "com.positivekonnections.app.qa"
+        }
+        pktest {
+            dimension = "environment"
+            applicationId = "com.positivekonnections.app.test"
+            resValue "string", "app_name", "PKTest"
+            resValue "string", "package_name", "com.positivekonnections.app.test"
+        }
+    }
     signingConfigs {
         release {
-            storeFile file('./apk-signing.jks')
-            storePassword "725511Mn."
-            keyAlias "playstore upload key"
-            keyPassword "725511Mn."
+            // Support both hardcoded (local dev) and environment-based (CI) signing
+            if (project.hasProperty('RELEASE_STORE_FILE')) {
+                storeFile file(project.property('RELEASE_STORE_FILE'))
+                storePassword project.property('RELEASE_STORE_PASSWORD')
+                keyAlias project.property('RELEASE_KEY_ALIAS')
+                keyPassword project.property('RELEASE_KEY_PASSWORD')
+            } else if (file('./apk-signing.jks').exists()) {
+                // Fallback to hardcoded for local development
+                storeFile file('./apk-signing.jks')
+                storePassword "725511Mn."
+                keyAlias "playstore upload key"
+                keyPassword "725511Mn."
+            }
         }
     }
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
