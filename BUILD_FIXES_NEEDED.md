@@ -1,8 +1,10 @@
 # Build Fixes Required
 
+Resolved. Angular 20 treats components as standalone unless `standalone: false` is set. `ResetPasswordPage`, `ExploreContainerComponent`, `AboutPage`, and `NotificationsPage` are declared in their NgModules and were missing that flag, so AOT builds failed. They now set `standalone: false`, matching the other NgModule pages.
+
 ## Pre-Existing Angular Build Errors
 
-The following errors exist in the codebase and must be fixed before APKs can be built:
+These errors blocked AOT builds until `standalone: false` was added:
 
 ### Error: Standalone Components Declared in NgModules
 

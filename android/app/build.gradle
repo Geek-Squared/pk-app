@@ -26,13 +26,15 @@ android {
         }
         pkqa {
             dimension = "environment"
-            applicationIdSuffix = ".qa"
+            // Full id (not a suffix) so `cap sync` rewriting defaultConfig.applicationId
+            // cannot turn this into com.positivekonnections.app.test.qa.
+            applicationId = "com.positivekonnections.app.qa"
             resValue "string", "app_name", "PKqa"
             resValue "string", "package_name", "com.positivekonnections.app.qa"
         }
         pktest {
             dimension = "environment"
-            applicationIdSuffix = ".test"
+            applicationId = "com.positivekonnections.app.test"
             resValue "string", "app_name", "PKTest"
             resValue "string", "package_name", "com.positivekonnections.app.test"
         }
