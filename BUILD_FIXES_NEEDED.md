@@ -104,17 +104,17 @@ Once these errors are resolved:
    ```bash
    # Production
    npm run build -- --configuration=production
-   npx cap sync android --config capacitor.config.prod.ts
+   PK_ENV=prod npx cap sync android
    cd android && ./gradlew assembleProdRelease
 
    # PKTest
    npm run build -- --configuration=test
-   npx cap sync android --config capacitor.config.test.ts
+   PK_ENV=pktest npx cap sync android
    cd android && ./gradlew assemblePktestDebug
 
    # PKqa
    npm run build -- --configuration=qa
-   npx cap sync android --config capacitor.config.qa.ts
+   PK_ENV=pkqa npx cap sync android
    cd android && ./gradlew assemblePkqaDebug
    ```
 

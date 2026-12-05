@@ -21,17 +21,14 @@ jobs:
             flavor: prod
             gradle_flavor: Prod
             angular_configuration: production
-            capacitor_config: capacitor.config.prod.ts
           - env: pktest
             flavor: pktest
             gradle_flavor: Pktest
             angular_configuration: test
-            capacitor_config: capacitor.config.test.ts
           - env: pkqa
             flavor: pkqa
             gradle_flavor: Pkqa
             angular_configuration: qa
-            capacitor_config: capacitor.config.qa.ts
 
     steps:
       - name: Checkout code
@@ -75,7 +72,9 @@ jobs:
         run: npm run build -- --configuration=${{ matrix.angular_configuration }}
 
       - name: Sync Capacitor
-        run: npx cap sync android --config ${{ matrix.capacitor_config }}
+        env:
+          PK_ENV: ${{ matrix.env }}
+        run: npx cap sync android
 
       - name: Install release keystore from secrets
         if: ${{ matrix.env == 'prod' && secrets.SIGNING_KEYSTORE != '' }}

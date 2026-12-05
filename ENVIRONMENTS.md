@@ -31,7 +31,7 @@ android/app/src/      # Android flavor-specific files
 ├── pktest/google-services.json (placeholder)
 └── pkqa/google-services.json (placeholder)
 
-capacitor.config.*.ts # Environment-specific Capacitor configs
+capacitor.config.ts    # Reads PK_ENV (prod | pktest | pkqa); default prod
 .firebaserc           # Firebase CLI project aliases
 ```
 
@@ -142,8 +142,9 @@ ng build --configuration=qa
 npm run build --configuration=production  # or test, qa
 
 # 2. Sync to Android
-npx cap sync android --config capacitor.config.prod.ts
-# or: capacitor.config.test.ts, capacitor.config.qa.ts
+PK_ENV=prod npx cap sync android
+# PK_ENV=pktest npx cap sync android
+# PK_ENV=pkqa   npx cap sync android
 
 # 3. Build in Android Studio
 npx cap open android
@@ -431,9 +432,9 @@ npm run build -- --configuration=test  # PKTest
 npm run build -- --configuration=qa    # PKqa
 
 # Android Sync
-npx cap sync android --config capacitor.config.prod.ts
-npx cap sync android --config capacitor.config.test.ts
-npx cap sync android --config capacitor.config.qa.ts
+PK_ENV=prod npx cap sync android
+PK_ENV=pktest npx cap sync android
+PK_ENV=pkqa npx cap sync android
 
 # Android Build (after sync)
 cd android
