@@ -1,0 +1,41 @@
+{
+  "_comment": "PLACEHOLDER: Replace with actual google-services.json from Firebase Console",
+  "_instructions": [
+    "1. Go to Firebase Console: https://console.firebase.google.com/",
+    "2. Select your QA project (positive-konnections-qa or your configured QA project ID)",
+    "3. Click the gear icon > Project settings",
+    "4. Scroll down to 'Your apps' section",
+    "5. If no Android app exists, click 'Add app' > Android",
+    "   - Register with package name: com.positivekonnections.app.qa",
+    "6. Download google-services.json",
+    "7. Replace this file with the downloaded google-services.json"
+  ],
+  "project_info": {
+    "project_number": "PLACEHOLDER_PROJECT_NUMBER",
+    "firebase_url": "https://positive-konnections-qa.firebaseio.com",
+    "project_id": "positive-konnections-qa",
+    "storage_bucket": "positive-konnections-qa.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "PLACEHOLDER_MOBILE_SDK_APP_ID",
+        "android_client_info": {
+          "package_name": "com.positivekonnections.app.qa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "PLACEHOLDER_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

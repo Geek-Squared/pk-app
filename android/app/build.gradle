@@ -16,6 +16,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    flavorDimensions += "environment"
+    productFlavors {
+        prod {
+            dimension = "environment"
+            applicationId = "com.positivekonnections.app"
+            resValue "string", "app_name", "Positive Konnections"
+            resValue "string", "package_name", "com.positivekonnections.app"
+        }
+        qa {
+            dimension = "environment"
+            applicationIdSuffix = ".qa"
+            resValue "string", "app_name", "PK QA"
+            resValue "string", "package_name", "com.positivekonnections.app.qa"
+        }
+        test {
+            dimension = "environment"
+            applicationIdSuffix = ".test"
+            resValue "string", "app_name", "PK Test"
+            resValue "string", "package_name", "com.positivekonnections.app.test"
+        }
+    }
     signingConfigs {
         release {
             storeFile file('./apk-signing.jks')
