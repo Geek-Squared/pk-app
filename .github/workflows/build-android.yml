@@ -30,6 +30,16 @@ jobs:
             gradle_flavor: Pkqa
             angular_configuration: qa
 
+    env:
+      # Step `if` cannot read secrets. Copy them into env first.
+      SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+      GOOGLE_SERVICES_PROD: ${{ secrets.GOOGLE_SERVICES_PROD }}
+      GOOGLE_SERVICES_PKTEST: ${{ secrets.GOOGLE_SERVICES_PKTEST }}
+      GOOGLE_SERVICES_PKQA: ${{ secrets.GOOGLE_SERVICES_PKQA }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -51,10 +61,6 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Install google-services.json from secrets
-        env:
-          GOOGLE_SERVICES_PROD: ${{ secrets.GOOGLE_SERVICES_PROD }}
-          GOOGLE_SERVICES_PKTEST: ${{ secrets.GOOGLE_SERVICES_PKTEST }}
-          GOOGLE_SERVICES_PKQA: ${{ secrets.GOOGLE_SERVICES_PKQA }}
         run: |
           case "${{ matrix.env }}" in
             prod) B64="$GOOGLE_SERVICES_PROD" ;;
@@ -77,12 +83,7 @@ jobs:
         run: npx cap sync android
 
       - name: Install release keystore from secrets
-        if: ${{ matrix.env == 'prod' && secrets.SIGNING_KEYSTORE != '' }}
-        env:
-          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        if: matrix.env == 'prod' && env.SIGNING_KEYSTORE != ''
         run: |
           printf '%s' "$SIGNING_KEYSTORE" | base64 -d > android/app/apk-signing.jks
           cat >> android/gradle.properties << EOF
@@ -97,7 +98,7 @@ jobs:
         run: ./gradlew assemble${{ matrix.gradle_flavor }}Debug
 
       - name: Build release APK and AAB
-        if: ${{ matrix.env == 'prod' && secrets.SIGNING_KEYSTORE != '' }}
+        if: matrix.env == 'prod' && env.SIGNING_KEYSTORE != ''
         working-directory: android
         run: ./gradlew assembleProdRelease bundleProdRelease
 
@@ -127,7 +128,7 @@ jobs:
           path: artifacts
 
       - name: Upload Release Assets
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           files: artifacts/**/*
         env:
