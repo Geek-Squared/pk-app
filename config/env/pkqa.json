@@ -1,0 +1,24 @@
+{
+  "_comment": "PLACEHOLDER CONFIG - Replace with actual values when QA Firebase project is created",
+  "environment": "pkqa",
+  "appName": "PKqa",
+  "appId": "com.positivekonnections.app.qa",
+  "firebase": {
+    "projectId": "positive-konnections-qa",
+    "apiKey": "PLACEHOLDER_API_KEY",
+    "authDomain": "positive-konnections-qa.firebaseapp.com",
+    "databaseURL": "https://positive-konnections-qa.firebaseio.com",
+    "storageBucket": "positive-konnections-qa.appspot.com",
+    "messagingSenderId": "PLACEHOLDER_SENDER_ID",
+    "appId": "PLACEHOLDER_APP_ID",
+    "measurementId": "PLACEHOLDER_MEASUREMENT_ID"
+  },
+  "fcm": {
+    "vapidKey": "PLACEHOLDER_FCM_VAPID_KEY"
+  },
+  "share": {
+    "url": "https://play.google.com/store/apps/details?id=com.positivekonnections.app.qa",
+    "title": "PKqa",
+    "text": "PKqa - Positive Konnections QA environment. A free, private space for support and reflection."
+  }
+}

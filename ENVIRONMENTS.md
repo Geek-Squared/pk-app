@@ -1,20 +1,45 @@
 # Multi-Environment Setup Guide
 
-This project supports three environments: **test**, **qa**, and **prod**. Each environment uses a separate Firebase project and can be installed side-by-side on a device.
+This project supports three environments: **pktest**, **pkqa**, and **prod**. Each environment uses a separate Firebase project and can be installed side-by-side on a device.
 
 ## Overview
 
-| Environment | App ID | App Name | Firebase Project | Status |
-|-------------|--------|----------|------------------|--------|
-| **prod** | `com.positivekonnections.app` | Positive Konnections | `positive-konnections-42d8a` | ✅ Active |
-| **qa** | `com.positivekonnections.app.qa` | PK QA | `positive-konnections-qa` | ⚠️ Needs config |
-| **test** | `com.positivekonnections.app.test` | PK Test | `positive-konnections-test` | ⚠️ Needs config |
+| Environment | Flavor | App ID | App Name | Firebase Project | Status |
+|-------------|--------|--------|----------|------------------|--------|
+| **prod** (default) | `prod` | `com.positivekonnections.app` | Positive Konnections | `positive-konnections-42d8a` | ✅ Active |
+| **pkqa** | `pkqa` | `com.positivekonnections.app.qa` | PKqa | `positive-konnections-qa` | ⚠️ Needs config |
+| **pktest** | `pktest` | `com.positivekonnections.app.test` | PKTest | `positive-konnections-test` | ⚠️ Needs config |
+
+**Note:** Prod is the default build target. Plain `npm start` or `npm run build` without flags builds production.
+
+## Project Structure
+
+```
+config/env/           # Per-environment config files (JSON)
+├── prod.json         # Production config (active)
+├── pktest.json       # Test config (placeholders)
+└── pkqa.json         # QA config (placeholders)
+
+src/environments/     # Angular environment files (TypeScript)
+├── environment.ts    # Default - points to PROD
+├── environment.prod.ts
+├── environment.test.ts
+└── environment.qa.ts
+
+android/app/src/      # Android flavor-specific files
+├── prod/google-services.json
+├── pktest/google-services.json (placeholder)
+└── pkqa/google-services.json (placeholder)
+
+capacitor.config.*.ts # Environment-specific Capacitor configs
+.firebaserc           # Firebase CLI project aliases
+```
 
 ## Initial Setup
 
 ### 1. Firebase Projects Setup
 
-For **test** and **qa** environments, you need to:
+For **pktest** and **pkqa** environments, you need to:
 
 1. **Create Firebase projects** (if not already created):
    - Test: `positive-konnections-test`
@@ -30,11 +55,11 @@ For **test** and **qa** environments, you need to:
 
 3. **Copy Firestore rules and indexes** from prod:
    ```bash
-   firebase use test
+   firebase use pktest
    firebase deploy --only firestore:rules
    firebase deploy --only firestore:indexes
    
-   firebase use qa
+   firebase use pkqa
    firebase deploy --only firestore:rules
    firebase deploy --only firestore:indexes
    ```
@@ -43,7 +68,7 @@ For **test** and **qa** environments, you need to:
 
 Each environment needs its own `google-services.json` file:
 
-#### For TEST environment:
+#### For PKTest environment:
 1. Go to [Firebase Console](https://console.firebase.google.com/)
 2. Select `positive-konnections-test` project
 3. Click gear icon → **Project settings**
@@ -51,163 +76,166 @@ Each environment needs its own `google-services.json` file:
 5. If no Android app exists:
    - Click **Add app** → **Android**
    - Package name: `com.positivekonnections.app.test`
-   - App nickname: `PK Test Android`
+   - App nickname: `PKTest Android`
    - Register the app
 6. Download `google-services.json`
-7. Replace `/workspace/android/app/src/test/google-services.json` with the downloaded file
+7. Replace `android/app/src/pktest/google-services.json` with the downloaded file
 
-#### For QA environment:
-1. Follow same steps as TEST
+#### For PKqa environment:
+1. Follow same steps as PKTest
 2. Use package name: `com.positivekonnections.app.qa`
-3. Replace `/workspace/android/app/src/qa/google-services.json`
+3. Replace `android/app/src/pkqa/google-services.json`
 
 #### For PROD environment:
-✅ Already configured at `/workspace/android/app/src/prod/google-services.json`
+✅ Already configured at `android/app/src/prod/google-services.json`
 
-### 3. Web/Angular Configuration
+### 3. Environment Config Files
 
-Each environment has a TypeScript config file in `src/environments/`:
+Update the JSON config files in `config/env/`:
 
-- `environment.test.ts` - Test environment
-- `environment.qa.ts` - QA environment  
-- `environment.prod.ts` - Production environment
-- `environment.ts` - Default (points to test for local dev)
+#### For pktest.json:
+```bash
+# Get Firebase web config
+firebase use pktest
+firebase apps:sdkconfig web
 
-**To configure test/qa environments:**
+# Update config/env/pktest.json with the values
+```
 
-1. Get Firebase web config:
-   ```bash
-   # For test
-   firebase use test
-   firebase apps:sdkconfig web
-   
-   # For qa
-   firebase use qa
-   firebase apps:sdkconfig web
-   ```
+Replace the PLACEHOLDER values in `config/env/pktest.json`:
+- `firebase.apiKey`
+- `firebase.messagingSenderId`
+- `firebase.appId`
+- `firebase.measurementId`
+- `fcm.vapidKey` (from Firebase Console → Cloud Messaging → Web Push certificates)
 
-2. Update the respective environment file with:
-   - `apiKey`
-   - `authDomain`
-   - `projectId`
-   - `storageBucket`
-   - `messagingSenderId`
-   - `appId`
-   - `measurementId`
+#### For pkqa.json:
+Follow the same process, using the `pkqa` Firebase project.
 
-3. Get FCM VAPID key (for web push notifications):
-   - Firebase Console → Project Settings → Cloud Messaging
-   - Under **Web Push certificates**, generate or use existing key
-   - Update `fcmVapidKey` in the environment file
-
-**⚠️ SECURITY NOTE:**
-- The `serverKey` field in environment files should **NOT** be in client code
-- It's currently present for backward compatibility with prod
-- For new environments, store it as a secret in Firebase Functions or backend
-- See `functions/src/index.ts` for proper backend usage
+**Security Note:** The values in these config files are safe to commit (Firebase web config is public by design). Do NOT commit:
+- `serverKey` (FCM server key) - belongs in backend/Functions
+- Service account credentials
+- Private API keys for third-party services
 
 ## Building and Running
 
-### Web/Development Server
+### Local Development (Web)
 
 ```bash
-# Test environment (default for local dev)
+# Production (default)
 npm start
-# or explicitly:
+npm run build
+
+# PKTest
 ng serve --configuration=test
+ng build --configuration=test
 
-# QA environment
+# PKqa
 ng serve --configuration=qa
-
-# Production environment
-ng serve --configuration=production
-```
-
-### Web Production Builds
-
-```bash
-# Test
-ng build --configuration=test
-
-# QA
 ng build --configuration=qa
-
-# Production
-ng build --configuration=production
 ```
 
-### Android Builds
+### Android Builds (Local)
 
-The Android build uses product flavors that automatically select the correct `google-services.json`:
-
-#### Debug builds (for testing):
 ```bash
-# Build web assets first
-ng build --configuration=test
-# or: ng build --configuration=qa
-# or: ng build --configuration=production
+# 1. Build web assets
+npm run build --configuration=production  # or test, qa
 
-# Sync to Android
-npx cap sync android --config capacitor.config.test.ts
-# or: npx cap sync android --config capacitor.config.qa.ts
-# or: npx cap sync android --config capacitor.config.prod.ts
+# 2. Sync to Android
+npx cap sync android --config capacitor.config.prod.ts
+# or: capacitor.config.test.ts, capacitor.config.qa.ts
 
-# Open in Android Studio
+# 3. Build in Android Studio
 npx cap open android
+# Select build variant: prodRelease, pktestDebug, pkqaDebug, etc.
 
-# In Android Studio, select build variant:
-# - testDebug (for test environment)
-# - qaDebug (for QA environment)
-# - prodDebug (for production environment)
-```
-
-#### Release builds (for distribution):
-```bash
-# Build web assets
-ng build --configuration=production
-
-# Sync to Android  
-npx cap sync android --config capacitor.config.prod.ts
-
-# Build release APK/AAB using Gradle:
+# Or build via Gradle:
 cd android
-./gradlew assembleRelease         # For APK
-# or
-./gradlew bundleRelease            # For AAB (Play Store)
-
-# Output locations:
-# Test: android/app/build/outputs/apk/test/release/app-test-release.apk
-# QA: android/app/build/outputs/apk/qa/release/app-qa-release.apk  
-# Prod: android/app/build/outputs/apk/prod/release/app-prod-release.apk
+./gradlew assembleProdRelease     # Production APK
+./gradlew bundleProdRelease        # Production AAB
+./gradlew assemblePktestDebug      # PKTest debug APK
+./gradlew assemblePkqaDebug        # PKqa debug APK
 ```
 
-**Build variant combinations:**
-- `testDebug`, `testRelease`
-- `qaDebug`, `qaRelease`
-- `prodDebug`, `prodRelease`
+## CI/CD - GitHub Actions
 
-### Complete Build Script Examples
+### Automated Builds
 
-**For TEST environment:**
+The project includes a GitHub Actions workflow (`.github/workflows/build-android.yml`) that automatically builds APKs/AABs:
+
+**Triggers:**
+- Push to `main`, `develop`, or `cursor/**` branches
+- Pull requests to `main` or `develop`
+- Manual dispatch (workflow_dispatch)
+- Release creation (builds and attaches to release)
+
+**What it builds:**
+- **prod**: Release APK + AAB (signed if secrets configured)
+- **pktest**: Debug APK
+- **pkqa**: Debug APK
+
+**Artifacts:** Available in GitHub Actions runs for 30 days.
+
+### Required GitHub Secrets
+
+Configure these in **Settings → Secrets and variables → Actions**:
+
+#### Essential (for release signing):
+
+| Secret Name | Description | How to get |
+|-------------|-------------|------------|
+| `SIGNING_KEYSTORE` | Base64-encoded JKS keystore | `base64 -w 0 path/to/keystore.jks` |
+| `SIGNING_STORE_PASSWORD` | Keystore password | From your keystore |
+| `SIGNING_KEY_ALIAS` | Key alias | From your keystore |
+| `SIGNING_KEY_PASSWORD` | Key password | From your keystore |
+
+#### Optional (for real Firebase configs in CI):
+
+| Secret Name | Description | How to get |
+|-------------|-------------|------------|
+| `GOOGLE_SERVICES_PROD` | Base64 prod `google-services.json` | `base64 -w 0 android/app/src/prod/google-services.json` |
+| `GOOGLE_SERVICES_PKTEST` | Base64 test `google-services.json` | `base64 -w 0 path/to/test/google-services.json` |
+| `GOOGLE_SERVICES_PKQA` | Base64 QA `google-services.json` | `base64 -w 0 path/to/qa/google-services.json` |
+
+**Notes:**
+- If signing secrets are not configured, debug signing is used (CI builds succeed but APKs are debug-signed)
+- If `GOOGLE_SERVICES_*` secrets are not configured, placeholder files from repo are used
+- PKTest and PKqa always build as debug APKs (no signing needed)
+- Production builds as release APK/AAB only when signing secrets exist
+
+### Setting Up Secrets
+
 ```bash
-npm run build -- --configuration=test
-npx cap sync android --config capacitor.config.test.ts
-cd android && ./gradlew assembleTestRelease
+# Example: Set signing keystore
+base64 -w 0 path/to/your-keystore.jks | pbcopy
+# Then paste into GitHub → Settings → Secrets → New secret
+
+# Example: Set google-services.json
+base64 -w 0 android/app/src/prod/google-services.json | pbcopy
+# Then paste into GitHub → Settings → Secrets → New secret
 ```
 
-**For QA environment:**
-```bash
-npm run build -- --configuration=qa
-npx cap sync android --config capacitor.config.qa.ts
-cd android && ./gradlew assembleQaRelease
-```
+### Manual Workflow Dispatch
 
-**For PROD environment (unchanged from before):**
-```bash
-npm run build -- --configuration=production
-npx cap sync android --config capacitor.config.prod.ts
-cd android && ./gradlew assembleProdRelease
-```
+Go to **Actions → Build Android APKs → Run workflow** and optionally select an environment (or build all).
+
+### Download Built APKs
+
+After a workflow run:
+1. Go to the workflow run page
+2. Scroll to **Artifacts** section
+3. Download:
+   - `apk-prod` - Production APK (and AAB if release)
+   - `apk-pktest` - PKTest debug APK
+   - `apk-pkqa` - PKqa debug APK
+
+### Release Workflow
+
+When you create a GitHub Release:
+1. Tag format: `v1.0.0`
+2. Workflow automatically builds all APKs/AABs
+3. Artifacts are attached to the release
+4. Users can download directly from the release page
 
 ## Firebase Functions & Backend
 
@@ -221,14 +249,10 @@ Use Firebase CLI aliases defined in `.firebaserc`:
 # View current project
 firebase use
 
-# Switch to test
-firebase use test
-
-# Switch to qa  
-firebase use qa
-
-# Switch to prod (default)
-firebase use prod
+# Switch environments
+firebase use prod     # default: positive-konnections-42d8a
+firebase use pktest   # positive-konnections-test
+firebase use pkqa     # positive-konnections-qa
 ```
 
 ### Deploying Functions
@@ -252,11 +276,11 @@ firebase deploy --only functions:peekayChat
 **Recommended workflow:**
 ```bash
 # Deploy to test first
-firebase use test
+firebase use pktest
 firebase deploy --only functions
 
 # Test thoroughly, then deploy to QA
-firebase use qa  
+firebase use pkqa  
 firebase deploy --only functions
 
 # Finally deploy to production
@@ -270,10 +294,10 @@ Functions may need environment-specific configuration:
 
 ```bash
 # Set secrets (e.g., OpenAI API key)
-firebase use test
+firebase use pktest
 firebase functions:secrets:set OPENAI_API_KEY
 
-firebase use qa
+firebase use pkqa
 firebase functions:secrets:set OPENAI_API_KEY
 
 # Production already has secrets configured
@@ -302,10 +326,10 @@ Managed in root directory:
 Deploy separately or with functions:
 
 ```bash
-firebase use test
+firebase use pktest
 firebase deploy --only firestore:rules,firestore:indexes
 
-firebase use qa
+firebase use pkqa
 firebase deploy --only firestore:rules,firestore:indexes
 
 # Production (careful!)
@@ -320,14 +344,14 @@ After setup, verify each environment:
 1. **Firebase Console:** Check all services are enabled
 2. **Web build:** Confirm it builds without errors
 3. **Android build:** Confirm all flavors build in Android Studio
-4. **Install test:** Install test, qa, prod APKs side-by-side
+4. **Install test:** Install pktest, pkqa, prod APKs side-by-side
 5. **Sign-in test:** Verify authentication works in each environment
 6. **Functions:** Test AI chat and other callable functions
 
 ## Troubleshooting
 
 ### "google-services.json not found"
-- Ensure you've replaced the placeholder files in `android/app/src/{test,qa}/`
+- Ensure you've replaced the placeholder files in `android/app/src/{pktest,pkqa}/`
 - Check the package name matches the Firebase app registration
 
 ### Wrong Firebase project during development
@@ -335,16 +359,29 @@ After setup, verify each environment:
 - Check `.firebaserc` for available aliases
 
 ### Build fails with environment errors
-- Verify all PLACEHOLDER values are replaced in environment files
+- Verify all PLACEHOLDER values are replaced in config files
 - Check `angular.json` has correct fileReplacements
 
 ### Functions deploy to wrong project
 - Always run `firebase use` first to verify current project
-- Consider aliasing commands: `alias fb-test='firebase use test'`
+- Consider aliasing commands: `alias fb-test='firebase use pktest'`
 
 ### Side-by-side installation not working
 - Confirm each flavor has unique `applicationId` in `build.gradle`
 - Check Android manifest doesn't have hardcoded package names
+
+### CI build fails
+- Check GitHub Actions logs for specific errors
+- Verify secrets are configured correctly (base64 encoded, no newlines)
+- For signing issues, confirm keystore secret is valid base64
+
+### Angular build errors (pre-existing issues)
+If you encounter errors like "Component X is standalone, and cannot be declared in an NgModule":
+- These are pre-existing issues in the codebase
+- Need to be fixed by either:
+  - Converting the component to non-standalone, or
+  - Importing it instead of declaring it in the module
+- See Angular documentation: https://angular.io/guide/standalone-components
 
 ## Security Notes
 
@@ -352,28 +389,64 @@ After setup, verify each environment:
    - FCM server keys (`serverKey`)
    - API keys that have write access
    - Service account credentials
+   - Signing keystores
 
-2. **Use Firebase secrets** for sensitive values:
+2. **Use Firebase secrets** for sensitive values in Functions:
    ```bash
    firebase functions:secrets:set SECRET_NAME
    ```
 
-3. **Signing credentials:** The release signing config in `android/app/build.gradle` contains hardcoded credentials. For production:
-   - Move to `gradle.properties` (not committed)
-   - Or use environment variables
-   - Or use Android Studio's signing configuration
+3. **Use GitHub Secrets** for CI/CD sensitive values
 
-4. **Environment files:** While `apiKey` and `appId` are safe to commit (they're public in the app), avoid committing:
-   - Server/admin keys
-   - Private API keys for third-party services
+4. **Config files in `config/env/*.json`:**
+   - Safe to commit (Firebase web config is public)
+   - Used for build-time configuration
+   - Easy to update when creating new Firebase projects
+
+5. **Signing credentials:** 
+   - For local development: Can use the existing keystore in `android/app/`
+   - For CI/CD: Store as GitHub Secret (base64 encoded)
+   - For production: Consider using Android Studio's signing configuration UI
 
 ## Production Safeguards
 
 The **prod** environment must remain stable:
-- All changes tested in test → qa first
+- All changes tested in pktest → pkqa first
 - Functions deployed during low-traffic periods
 - Database migrations tested in test/qa
 - Always have rollback plan ready
+- **Prod is the default:** Plain builds without flags produce production
+
+## Commands Quick Reference
+
+```bash
+# Web Development
+npm start                              # Prod (default)
+ng serve --configuration=test          # PKTest
+ng serve --configuration=qa            # PKqa
+
+# Web Build
+npm run build                          # Prod (default)
+npm run build -- --configuration=test  # PKTest
+npm run build -- --configuration=qa    # PKqa
+
+# Android Sync
+npx cap sync android --config capacitor.config.prod.ts
+npx cap sync android --config capacitor.config.test.ts
+npx cap sync android --config capacitor.config.qa.ts
+
+# Android Build (after sync)
+cd android
+./gradlew assembleProdRelease     # Prod release APK
+./gradlew bundleProdRelease        # Prod AAB (Play Store)
+./gradlew assemblePktestDebug      # PKTest debug APK
+./gradlew assemblePkqaDebug        # PKqa debug APK
+
+# Firebase
+firebase use prod|pktest|pkqa
+firebase deploy --only functions
+firebase deploy --only firestore:rules,firestore:indexes
+```
 
 ## Need Help?
 
@@ -381,3 +454,4 @@ The **prod** environment must remain stable:
 - **Capacitor Config:** [Capacitor Documentation](https://capacitorjs.com/docs/config)
 - **Angular Environments:** [Angular Environments Guide](https://angular.io/guide/build#configuring-application-environments)
 - **Android Product Flavors:** [Android Developer Guide](https://developer.android.com/studio/build/build-variants)
+- **GitHub Actions:** [GitHub Actions Documentation](https://docs.github.com/en/actions)

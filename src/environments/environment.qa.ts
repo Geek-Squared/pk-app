@@ -3,8 +3,8 @@ export const environment = {
      environment once deployed. */
   share: {
     url: 'https://play.google.com/store/apps/details?id=com.positivekonnections.app.qa',
-    title: 'PK QA',
-    text: 'Positive Konnections QA is a free, private space for support and reflection. Thought you might find it helpful.',
+    title: 'PKqa',
+    text: 'PKqa - Positive Konnections QA environment. A free, private space for support and reflection.',
   },
   production: false,
   environment: 'qa',

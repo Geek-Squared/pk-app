@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.positivekonnections.app.qa',
-  appName: 'PK QA',
+  appName: 'PKqa',
   webDir: 'www',
   plugins: {
     StatusBar: {

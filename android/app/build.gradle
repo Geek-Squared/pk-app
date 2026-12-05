@@ -24,31 +24,42 @@ android {
             resValue "string", "app_name", "Positive Konnections"
             resValue "string", "package_name", "com.positivekonnections.app"
         }
-        qa {
+        pkqa {
             dimension = "environment"
             applicationIdSuffix = ".qa"
-            resValue "string", "app_name", "PK QA"
+            resValue "string", "app_name", "PKqa"
             resValue "string", "package_name", "com.positivekonnections.app.qa"
         }
-        test {
+        pktest {
             dimension = "environment"
             applicationIdSuffix = ".test"
-            resValue "string", "app_name", "PK Test"
+            resValue "string", "app_name", "PKTest"
             resValue "string", "package_name", "com.positivekonnections.app.test"
         }
     }
     signingConfigs {
         release {
-            storeFile file('./apk-signing.jks')
-            storePassword "725511Mn."
-            keyAlias "playstore upload key"
-            keyPassword "725511Mn."
+            // Support both hardcoded (local dev) and environment-based (CI) signing
+            if (project.hasProperty('RELEASE_STORE_FILE')) {
+                storeFile file(project.property('RELEASE_STORE_FILE'))
+                storePassword project.property('RELEASE_STORE_PASSWORD')
+                keyAlias project.property('RELEASE_KEY_ALIAS')
+                keyPassword project.property('RELEASE_KEY_PASSWORD')
+            } else if (file('./apk-signing.jks').exists()) {
+                // Fallback to hardcoded for local development
+                storeFile file('./apk-signing.jks')
+                storePassword "725511Mn."
+                keyAlias "playstore upload key"
+                keyPassword "725511Mn."
+            }
         }
     }
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
